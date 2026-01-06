@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Ninja - Webcam Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            padding: 20px;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .game-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            margin-bottom: 20px;
+        }
+
+        #game-video {
+            width: 100%;
+            max-width: 1280px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 20px 40px;
+            border-radius: 15px;
+            /* backdrop-filter: blur(10px); */
+            min-width: 150px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .instructions h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .instructions ul {
+            list-style: none;
+            text-align: left;
+        }
+
+        .instructions li {
+            padding: 8px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+
+        .instructions li:before {
+            content: "🎮";
+            position: absolute;
+            left: 0;
+        }
+
+        .game-over-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 50px;
+            border-radius: 20px;
+            text-align: center;
+        }
+
+        .game-over-content h2 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="pulse">🍎 Fruit Ninja 🍌</h1>
+        <p class="subtitle">Slice fruits with your finger - Avoid the bombs!</p>
+
+        <div class="game-container">
+            <img id="game-video" src="/video_feed" alt="Game Stream">
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Best Score</div>
+                <div class="stat-value" id="best-score">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Combo</div>
+                <div class="stat-value" id="combo">1.0x</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Lives</div>
+                <div class="stat-value" id="lives">❤️❤️❤️</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="resetGame()">🔄 Reset Game</button>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 How to Play</h3>
+            <ul>
+                <li>Show your hand to the camera with index finger pointing</li>
+                <li>Swipe quickly through fruits to slice them</li>
+                <li>Build combos by slicing fruits rapidly</li>
+                <li>Avoid the bombs (black spheres) - they end the game!</li>
+                <li>Missing fruits is OK - only bombs cause game over</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-content">
+            <h2>💥 Game Over! 💥</h2>
+            <p style="font-size: 1.5em; margin: 20px 0;">Final Score: <span id="final-score">0</span></p>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Update game stats every 500ms
+        setInterval(updateStats, 500);
+
+        function updateStats() {
+            fetch('/game_stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) return;
+                    
+                    document.getElementById('score').textContent = data.score;
+                    document.getElementById('best-score').textContent = data.best_score;
+                    document.getElementById('combo').textContent = data.combo.toFixed(1) + 'x';
+                    
+                    // Update lives display
+                    const hearts = '❤️'.repeat(Math.max(0, data.lives));
+                    document.getElementById('lives').textContent = hearts || '💀';
+                    
+                    // Show game over overlay
+                    if (data.game_over) {
+                        document.getElementById('final-score').textContent = data.score;
+                        document.getElementById('gameOverOverlay').style.display = 'flex';
+                    } else {
+                        document.getElementById('gameOverOverlay').style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error fetching stats:', error));
+        }
+
+        function resetGame() {
+            fetch('/reset', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Game reset:', data);
+                    document.getElementById('gameOverOverlay').style.display = 'none';
+                })
+                .catch(error => console.error('Error resetting game:', error));
+        }
+
+        // Initial stats load
+        updateStats();
+    </script>
+</body>
+</html>
